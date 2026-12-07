@@ -13,6 +13,7 @@
 * Set a fixed width for the "Title" column in the Receiving results list. Refs UIREC-510.
 * Move Connected Tasks/Jobs button to piece form pane header and restore disabled "Actions" menu. Refs UIREC-511.
 * Use "Expected activation" of electronic PO lines as expected receipt date in the piece form, the results list and the POL details. Refs UIREC-515.
+* Show the "Send claim" action in the piece form only for pieces in "Late" status. Refs UIREC-519.
 
 ## [8.0.4](https://github.com/folio-org/ui-receiving/tree/v8.0.4) (2026-05-25)
 [Full Changelog](https://github.com/folio-org/ui-receiving/compare/v8.0.3...v8.0.4)

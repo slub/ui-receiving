@@ -8,10 +8,29 @@ import {
 } from './utils';
 
 const {
+  claimDelayed,
+  claimSent,
   expected,
+  late,
   received,
   unreceivable,
 } = PIECE_STATUS;
+
+describe('getPieceActionsByStatus', () => {
+  describe('"Send claim" action', () => {
+    it.each([
+      expected,
+      claimDelayed,
+      claimSent,
+    ])('should not be available for a piece in "%s" status', (status) => {
+      expect(getPieceActionsByStatus(status)).not.toContain(PIECE_ACTION_NAMES.sendClaim);
+    });
+
+    it('should be available for a piece in "Late" status', () => {
+      expect(getPieceActionsByStatus(late)).toContain(PIECE_ACTION_NAMES.sendClaim);
+    });
+  });
+});
 
 describe('getPieceActionMenus', () => {
   const onToggle = jest.fn();
@@ -51,7 +70,29 @@ describe('getPieceActionMenus', () => {
       isEditMode: false,
     });
 
-    expect(result).toHaveLength(PIECE_ACTIONS_BY_STATUS[expected].length - 2); // excluding 'delete' and 'send claim' actions
+    expect(result).toHaveLength(PIECE_ACTIONS_BY_STATUS[expected].length - 1); // excluding 'delete' action
+  });
+
+  it('should return array of action menus for an existing piece in "Late" status', () => {
+    const actions = getPieceActionsByStatus(late);
+    const result = getPieceActionsMenu({
+      actions,
+      isEditMode: true,
+      onToggle,
+    });
+
+    expect(result).toHaveLength(PIECE_ACTIONS_BY_STATUS[late].length);
+  });
+
+  it('should return array of action menus for a new piece in "Late" status', () => {
+    const actions = getPieceActionsByStatus(late);
+    const result = getPieceActionsMenu({
+      actions,
+      onToggle,
+      isEditMode: false,
+    });
+
+    expect(result).toHaveLength(PIECE_ACTIONS_BY_STATUS[late].length - 2); // excluding 'delete' and 'send claim' actions
   });
 
   describe('delete action', () => {

@@ -2,8 +2,12 @@ import omit from 'lodash/omit';
 import pick from 'lodash/pick';
 import { FormattedMessage } from 'react-intl';
 
-import { NoValue } from '@folio/stripes/components';
 import {
+  dayjs,
+  NoValue,
+} from '@folio/stripes/components';
+import {
+  FolioFormattedDate,
   ORDER_FORMATS,
   PIECE_FORMAT,
   PIECE_FORMAT_LABELS,
@@ -40,6 +44,7 @@ export const PIECE_COLUMNS = {
   callNumber: 'callNumber',
   checked: 'checked',
   chronology: 'chronology',
+  claimingHistory: 'claimingHistory',
   comment: 'comment',
   copyNumber: 'copyNumber',
   displayOnHolding: 'displayOnHolding',
@@ -47,10 +52,12 @@ export const PIECE_COLUMNS = {
   displayToPublic: 'displayToPublic',
   enumeration: 'enumeration',
   format: 'format',
+  internalNote: 'internalNote',
   isCreateItem: 'isCreateItem',
   itemStatus: 'itemStatus',
   location: 'location',
   locationName: 'locationName',
+  nextClaimDue: 'nextClaimDue',
   receiptDate: 'receiptDate',
   receivedDate: 'receivedDate',
   request: 'request',
@@ -80,11 +87,14 @@ export const EXPECTED_PIECE_VISIBLE_COLUMNS = [
   PIECE_COLUMNS.sequenceNumber,
   PIECE_COLUMNS.displaySummary,
   PIECE_COLUMNS.status,
+  PIECE_COLUMNS.nextClaimDue,
   ...PIECE_VISIBLE_COLUMNS.slice(2),
   PIECE_COLUMNS.receiptDate,
   PIECE_COLUMNS.locationName,
   PIECE_COLUMNS.displayToPublic,
   PIECE_COLUMNS.request,
+  PIECE_COLUMNS.internalNote,
+  PIECE_COLUMNS.claimingHistory,
 ];
 
 export const RECEIVED_PIECE_VISIBLE_COLUMNS = [
@@ -95,6 +105,8 @@ export const RECEIVED_PIECE_VISIBLE_COLUMNS = [
   PIECE_COLUMNS.locationName,
   PIECE_COLUMNS.displayToPublic,
   PIECE_COLUMNS.request,
+  PIECE_COLUMNS.internalNote,
+  PIECE_COLUMNS.claimingHistory,
 ];
 
 export const UNRECEIVABLE_PIECE_VISIBLE_COLUMNS = [...RECEIVED_PIECE_VISIBLE_COLUMNS];
@@ -108,14 +120,17 @@ export const PIECE_COLUMN_MAPPING = {
   [PIECE_COLUMNS.displaySummary]: <FormattedMessage id="ui-receiving.piece.displaySummary" />,
   [PIECE_COLUMNS.displayToPublic]: <FormattedMessage id="ui-receiving.piece.displayToPublic" />,
   [PIECE_COLUMNS.chronology]: <FormattedMessage id="ui-receiving.piece.chronology" />,
+  [PIECE_COLUMNS.claimingHistory]: <FormattedMessage id="ui-receiving.piece.columns.claimingHistory" />,
   [PIECE_COLUMNS.comment]: <FormattedMessage id="ui-receiving.piece.comment" />,
   [PIECE_COLUMNS.copyNumber]: <FormattedMessage id="ui-receiving.piece.copyNumber" />,
   [PIECE_COLUMNS.displayOnHolding]: <FormattedMessage id="ui-receiving.piece.displayOnHolding" />,
   [PIECE_COLUMNS.enumeration]: <FormattedMessage id="ui-receiving.piece.enumeration" />,
   [PIECE_COLUMNS.format]: <FormattedMessage id="ui-receiving.piece.format" />,
+  [PIECE_COLUMNS.internalNote]: <FormattedMessage id="ui-receiving.piece.columns.receivingNotes" />,
   [PIECE_COLUMNS.isCreateItem]: <FormattedMessage id="ui-receiving.piece.createItem" />,
   [PIECE_COLUMNS.location]: <FormattedMessage id="ui-receiving.piece.location" />,
   [PIECE_COLUMNS.locationName]: <FormattedMessage id="ui-receiving.piece.columns.location" />,
+  [PIECE_COLUMNS.nextClaimDue]: <FormattedMessage id="ui-receiving.piece.columns.nextClaimDue" />,
   [PIECE_COLUMNS.receiptDate]: <FormattedMessage id="ui-receiving.piece.receiptDate" />,
   [PIECE_COLUMNS.receivedDate]: <FormattedMessage id="ui-receiving.piece.receivedDate" />,
   [PIECE_COLUMNS.request]: <FormattedMessage id="ui-receiving.piece.request" />,
@@ -125,7 +140,23 @@ export const PIECE_COLUMN_MAPPING = {
   [PIECE_COLUMNS.supplement]: <FormattedMessage id="ui-receiving.piece.supplement" />,
 };
 
+// The claiming timer sets a claimed or delayed piece back to "Late" on that day
+const getNextClaimDueDate = ({ claimingInterval, receivingStatus, statusUpdatedDate }) => {
+  const isWaiting = [PIECE_STATUS.claimSent, PIECE_STATUS.claimDelayed].includes(receivingStatus);
+
+  if (!isWaiting || !claimingInterval || !statusUpdatedDate) return undefined;
+
+  return dayjs(statusUpdatedDate).add(claimingInterval, 'day').toISOString();
+};
+
 export const PIECE_COLUMN_BASE_FORMATTER = {
+  [PIECE_COLUMNS.internalNote]: record => record.internalNote || <NoValue />,
+  [PIECE_COLUMNS.nextClaimDue]: record => (
+    <FolioFormattedDate
+      utc={false}
+      value={getNextClaimDueDate(record)}
+    />
+  ),
   [PIECE_COLUMNS.request]: record => (record.request ? <FormattedMessage id="ui-receiving.piece.request.isOpened" /> : <NoValue />),
   [PIECE_COLUMNS.format]: ({ format }) => PIECE_FORMAT_LABELS[format],
   [PIECE_COLUMNS.callNumber]: record => record.callNumber || <NoValue />,

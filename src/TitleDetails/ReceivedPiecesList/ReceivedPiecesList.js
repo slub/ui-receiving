@@ -50,6 +50,7 @@ const ReceivedPiecesList = ({
       pagination={pagination}
       pieces={pieces}
       selectPiece={selectPiece}
+      title={title}
       totalCount={totalRecords}
       visibleColumns={visibleColumns}
     />

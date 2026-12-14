@@ -1,6 +1,9 @@
 import noop from 'lodash/noop';
 import PropTypes from 'prop-types';
-import { useMemo } from 'react';
+import {
+  useMemo,
+  useState,
+} from 'react';
 
 import {
   Checkbox,
@@ -10,11 +13,14 @@ import {
 } from '@folio/stripes/components';
 import {
   acqRowFormatter,
+  ClaimingHistoryButton,
+  ClaimingHistoryModal,
   FolioFormattedDate,
   PrevNextPagination,
   useSorting,
 } from '@folio/stripes-acq-components';
 
+import { useReceivingSearchContext } from '../../contexts';
 import {
   PIECE_COLUMN_BASE_FORMATTER,
   PIECE_COLUMNS,
@@ -22,7 +28,7 @@ import {
   SORTABLE_COLUMNS,
 } from '../../Piece';
 
-const formatter = {
+const baseFormatter = {
   ...PIECE_COLUMN_BASE_FORMATTER,
   [PIECE_COLUMNS.enumeration]: piece => piece.enumeration || <NoValue />,
   [PIECE_COLUMNS.chronology]: piece => piece.chronology || <NoValue />,
@@ -50,10 +56,27 @@ const PiecesList = ({
   pagination,
   pieces,
   selectPiece,
+  title,
   totalCount,
   visibleColumns,
 }) => {
+  const { targetTenantId } = useReceivingSearchContext();
   const [sortingField, sortingDirection, changeSorting] = useSorting(noop, SORTABLE_COLUMNS);
+  const [historyPiece, setHistoryPiece] = useState();
+
+  const formatter = useMemo(() => ({
+    ...baseFormatter,
+    [PIECE_COLUMNS.claimingHistory]: piece => (
+      <ClaimingHistoryButton
+        id={`claiming-history-${piece.id}`}
+        onClick={(e) => {
+          // The row click opens the piece form
+          e.stopPropagation();
+          setHistoryPiece(piece);
+        }}
+      />
+    ),
+  }), []);
 
   const hasRowClick = Boolean(selectPiece);
   const rowProps = useMemo(() => ({ alignLastColToEnd: hasRowClick }), [hasRowClick]);
@@ -101,6 +124,16 @@ const PiecesList = ({
           {...pagination}
         />
       )}
+
+      {historyPiece && (
+        <ClaimingHistoryModal
+          onClose={() => setHistoryPiece()}
+          piece={historyPiece}
+          poLineNumber={title?.poLineNumber}
+          tenantId={targetTenantId}
+          title={title?.title}
+        />
+      )}
     </>
   );
 };
@@ -121,6 +154,10 @@ PiecesList.propTypes = {
   }),
   pieces: PropTypes.arrayOf(PropTypes.object),
   selectPiece: PropTypes.func,
+  title: PropTypes.shape({
+    poLineNumber: PropTypes.string,
+    title: PropTypes.string,
+  }),
   totalCount: PropTypes.number,
   visibleColumns: PropTypes.arrayOf(PropTypes.string).isRequired,
 };
